@@ -1,0 +1,148 @@
+
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+// Наша функция (Вариант 13)
+double f(double x1, double x2) {
+    return x1 * x1 + 5 * x2 * x2 + x1 * x2 + x1;
+}
+
+int main() {
+    setlocale(LC_ALL, "Russian");
+
+    // Шаг 1-2: Начальная точка, параметры, k = 0 и A^0 = E
+    double x1 = 1.0, x2 = 1.0;
+    double eps1 = 0.1, eps2 = 0.15;
+    int M = 10;
+
+    // Матрица A^k (изначально единичная 2x2)
+    double a11 = 1.0, a12 = 0.0, a21 = 0.0, a22 = 1.0;
+
+    // Для хранения предыдущих значений (нужны начиная с k >= 1)
+    bool has_prev = false;
+    double x1_prev = 0.0, x2_prev = 0.0;
+    double g1_prev = 0.0, g2_prev = 0.0;
+
+    int iter_count = 0;
+
+    cout << "k\t x1\t\t x2\t\t f(x)\n";
+
+    for (int k = 0; k <= M; k++) {
+        // Шаг 3: Градиент в текущей точке x^k
+        double g1 = 2 * x1 + x2 + 1;
+        double g2 = x1 + 10 * x2;
+
+        // Шаг 4: Проверка критерия окончания ||grad f(x^k)|| <= eps1
+        double norm_g = sqrt(g1 * g1 + g2 * g2);
+        if (norm_g <= eps1) {
+            cout << "\nКритерий окончания выполнен! Точка минимума найдена.\n";
+            cout << "x* = (" << x1 << "; " << x2 << ")\n";
+            cout << "f(x*) = " << f(x1, x2) << "\n";
+            cout << "Количество итераций = " << iter_count << endl;
+            break;
+        }
+
+        // Шаг 5: Проверка лимита итераций k >= M
+        if (k >= M) {
+            cout << "\nДостигнут лимит итераций.\n";
+            cout << "x* = (" << x1 << "; " << x2 << ")\n";
+            cout << "f(x*) = " << f(x1, x2) << "\n";
+            cout << "Количество итераций = " << iter_count << endl;
+            break;
+        }
+
+        // Шаги 6-9: При k >= 1 обновляем матрицу A^k
+        if (k >= 1 && has_prev) {
+            // Шаг 6: dg = grad(x^k) - grad(x^{k-1})
+            double dg1 = g1 - g1_prev;
+            double dg2 = g2 - g2_prev;
+
+            // Шаг 7: dx = x^k - x^{k-1} (исправленная формула без опечатки)
+            double dx1 = x1 - x1_prev;
+            double dx2 = x2 - x2_prev;
+
+            // Шаг 8: Поправочная матрица Ac = dx * dx^T / (dx^T * dg) - (A * dg) * (A * dg)^T / (dg^T * A * dg)
+            // Первая дробь: dx * dx^T / (dx^T * dg)
+            double num1_11 = dx1 * dx1, num1_12 = dx1 * dx2;
+            double num1_21 = dx2 * dx1, num1_22 = dx2 * dx2;
+            double den1 = dx1 * dg1 + dx2 * dg2;
+
+            double term1_11 = num1_11 / den1;
+            double term1_12 = num1_12 / den1;
+            double term1_21 = num1_21 / den1;
+            double term1_22 = num1_22 / den1;
+
+            // Вектор v = A * dg
+            double v1 = a11 * dg1 + a12 * dg2;
+            double v2 = a21 * dg1 + a22 * dg2;
+
+            // Вторая дробь: v * v^T / (dg^T * v)
+            double num2_11 = v1 * v1, num2_12 = v1 * v2;
+            double num2_21 = v2 * v1, num2_22 = v2 * v2;
+            double den2 = dg1 * v1 + dg2 * v2;
+
+            double term2_11 = num2_11 / den2;
+            double term2_12 = num2_12 / den2;
+            double term2_21 = num2_21 / den2;
+            double term2_22 = num2_22 / den2;
+
+            // Поправка Ac
+            double ac11 = term1_11 - term2_11;
+            double ac12 = term1_12 - term2_12;
+            double ac21 = term1_21 - term2_21;
+            double ac22 = term1_22 - term2_22;
+
+            // Шаг 9: A^{k+1} = A^k + Ac
+            a11 = a11 + ac11;
+            a12 = a12 + ac12;
+            a21 = a21 + ac21;
+            a22 = a22 + ac22;
+        }
+
+        // Шаг 10: Направление спуска d = -A * grad
+        double d1 = -(a11 * g1 + a12 * g2);
+        double d2 = -(a21 * g1 + a22 * g2);
+
+        // Шаг 11: Точный поиск t* для квадратичной функции f(x + t*d) = a*t^2 + b*t + c
+        // Подставляем x1 + t*d1 и x2 + t*d2 в x1^2 + 5*x2^2 + x1*x2 + x1
+        double a_coef = d1 * d1 + 5.0 * d2 * d2 + d1 * d2;
+        double b_coef = 2.0 * x1 * d1 + 10.0 * x2 * d2 + x1 * d2 + d1 * x2 + d1;
+        double t_star = -b_coef / (2.0 * a_coef);
+
+        // Шаг 12: Новая точка x^{k+1} = x^k + t* * d
+        double x1_new = x1 + t_star * d1;
+        double x2_new = x2 + t_star * d2;
+
+        // Шаг 13: Проверка условий остановки по eps2
+        double dist = sqrt((x1_new - x1) * (x1_new - x1) + (x2_new - x2) * (x2_new - x2));
+        double diff_f = fabs(f(x1_new, x2_new) - f(x1, x2));
+
+        cout << k << "\t " << x1_new << "\t " << x2_new << "\t " << f(x1_new, x2_new) << "\n";
+        iter_count++;
+
+        if (dist < eps2 && diff_f < eps2) {
+            cout << "\nОба условия выполнены! Остановка.\n";
+            cout << "Точка минимума: x* = (" << x1_new << "; " << x2_new << ")\n";
+            cout << "f(x*) = " << f(x1_new, x2_new) << "\n";
+            cout << "Количество итераций = " << iter_count << endl;
+            break;
+        }
+
+        // Сохраняем текущие точку и градиент как предыдущие для следующей итерации
+        x1_prev = x1;
+        x2_prev = x2;
+        g1_prev = g1;
+        g2_prev = g2;
+        has_prev = true;
+
+        // Переходим к следующей точке
+        x1 = x1_new;
+        x2 = x2_new;
+    }
+
+    return 0;
+}
+
+
+
