@@ -1,0 +1,90 @@
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+// Наша функция (Вариант 13)
+double f(double x1, double x2) {
+    return x1 * x1 + 5 * x2 * x2 + x1 * x2 + x1;
+}
+
+int main() {
+    setlocale(LC_ALL, "Russian");
+
+    // Шаг 1-2: Начальная точка, параметры и mu^0
+    double x1 = 1.0, x2 = 1.0;
+    double eps1 = 0.1;
+    int M = 10;
+    double mu = 100.0; // на порядок больше max элемента матрицы Гессе (10)
+    int iter_count = 0;
+
+    cout << "k\t mu\t\t x1\t\t x2\t\t f(x)\n";
+
+    for (int k = 0; k <= M; k++) {
+        // Шаг 3: Градиент
+        double g1 = 2 * x1 + x2 + 1;
+        double g2 = x1 + 10 * x2;
+
+        // Шаг 4: Проверка критерия окончания ||grad f(x^k)|| <= eps1
+        double norm_g = sqrt(g1 * g1 + g2 * g2);
+        if (norm_g <= eps1) {
+            cout << "\nКритерий окончания выполнен! Точка минимума найдена.\n";
+            cout << "x* = (" << x1 << "; " << x2 << ")\n";
+            cout << "f(x*) = " << f(x1, x2) << "\n";
+            cout << "Количество итераций = " << iter_count << endl;
+            break;
+        }
+
+        // Шаг 5: Проверка лимита итераций k >= M
+        if (k >= M) {
+            cout << "\nДостигнут лимит итераций.\n";
+            cout << "x* = (" << x1 << "; " << x2 << ")\n";
+            cout << "f(x*) = " << f(x1, x2) << "\n";
+            cout << "Количество итераций = " << iter_count << endl;
+            break;
+        }
+
+        // Шаг 6: Матрица Гессе H(x^k)
+        double h11 = 2.0, h12 = 1.0, h21 = 1.0, h22 = 10.0;
+
+        // Внутренний цикл для шагов 7-13 (если f(x^{k+1}) >= f(x^k), удваиваем mu)
+        while (true) {
+            // Шаг 7: H + mu * E
+            double a11 = h11 + mu;
+            double a12 = h12;
+            double a21 = h21;
+            double a22 = h22 + mu;
+
+            // Шаг 8: Обратная матрица (H + mu * E)^(-1)
+            double det = a11 * a22 - a12 * a21;
+            double inv11 = a22 / det;
+            double inv12 = -a12 / det;
+            double inv21 = -a21 / det;
+            double inv22 = a11 / det;
+
+            // Шаг 9: Направление спуска d^k = -(H + mu * E)^(-1) * grad
+            double d1 = -(inv11 * g1 + inv12 * g2);
+            double d2 = -(inv21 * g1 + inv22 * g2);
+
+            // Шаг 10: Новая точка x^{k+1} = x^k + d^k
+            double x1_new = x1 + d1;
+            double x2_new = x2 + d2;
+
+            // Шаг 11: Проверка условия f(x^{k+1}) < f(x^k)
+            if (f(x1_new, x2_new) < f(x1, x2)) {
+                cout << k << "\t " << mu << "\t " << x1_new << "\t " << x2_new << "\t " << f(x1_new, x2_new) << "\n";
+                iter_count++;
+
+                // Шаг 12: Переход к следующей итерации и уменьшение mu вдвое
+                x1 = x1_new;
+                x2 = x2_new;
+                mu = mu / 2.0;
+                break;
+            } else {
+                // Шаг 13: Увеличиваем mu в 2 раза и повторяем с шага 7
+                mu = mu * 2.0;
+            }
+        }
+    }
+
+    return 0;
+}
